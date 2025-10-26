@@ -7,6 +7,8 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
+type ErrorStr = &'static str;
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct WorkspaceMetaData {
     pub workspace_dir: String,
@@ -21,7 +23,7 @@ impl WorkspaceMetaData {
         }
     }
 
-    pub fn save(&self, meta_data_file_path: &Path) -> Result<(), &'static str> {
+    pub fn save(&self, meta_data_file_path: &Path) -> Result<(), ErrorStr> {
         let contents = serde_json::to_string(&self).map_err(|_| "failed to convert to json")?;
         fs::write(meta_data_file_path, contents).map_err(|_| ("failed to write to path"))?;
         Ok(())
@@ -29,7 +31,7 @@ impl WorkspaceMetaData {
 }
 
 impl TryFrom<&Path> for WorkspaceMetaData {
-    type Error = &'static str;
+    type Error = ErrorStr;
     fn try_from(json_file_path: &Path) -> Result<Self, Self::Error> {
         let json_str =
             fs::read_to_string(json_file_path).map_err(|_| "failed to read json file")?;
@@ -46,7 +48,7 @@ pub struct ProjectMetaData {
     pub project_name: String,
 }
 
-pub fn present_yes_no_option(prompt: &str) -> Result<bool, &'static str> {
+pub fn present_yes_no_option(prompt: &str) -> Result<bool, ErrorStr> {
     let mut yes_no_option = String::new();
     loop {
         print!("{prompt}");
@@ -65,7 +67,7 @@ pub fn present_yes_no_option(prompt: &str) -> Result<bool, &'static str> {
     }
 }
 
-pub fn get_text_input(prompt: &str, min: usize, max: usize) -> Result<String, &'static str> {
+pub fn get_text_input(prompt: &str, min: usize, max: usize) -> Result<String, ErrorStr> {
     let mut user_input = String::new();
     loop {
         print!("{prompt}");
@@ -95,13 +97,13 @@ pub fn get_text_input(prompt: &str, min: usize, max: usize) -> Result<String, &'
     }
 }
 
-pub fn get_meta_file() -> Result<PathBuf, &'static str> {
+pub fn get_meta_file() -> Result<PathBuf, ErrorStr> {
     env::home_dir()
         .map(|f| f.join(".mod_info.json"))
         .ok_or("File does not exist")
 }
 
-pub fn project_meta_data(workspace: &WorkspaceMetaData) -> Result<ProjectMetaData, &'static str> {
+pub fn project_meta_data(workspace: &WorkspaceMetaData) -> Result<ProjectMetaData, ErrorStr> {
     let mut ws_dir = PathBuf::from_str(&workspace.workspace_dir).unwrap();
     loop {
         let project_name = get_text_input("Please enter project name: ", 3, 25)?;
@@ -126,7 +128,7 @@ pub fn project_meta_data(workspace: &WorkspaceMetaData) -> Result<ProjectMetaDat
     }
 }
 
-pub fn get_dev_ws_dir() -> Result<PathBuf, &'static str> {
+pub fn get_dev_ws_dir() -> Result<PathBuf, ErrorStr> {
     loop {
         let dev_dir = get_text_input("Please enter workspace directory: ", 4, 100)?;
         let p = PathBuf::from_str(&dev_dir);
